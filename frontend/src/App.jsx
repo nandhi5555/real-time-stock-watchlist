@@ -62,7 +62,7 @@ function App() {
   ) => {
     const response =
       await axios.get(
-        `http://localhost:5000/stock/${symbol}`
+        `hhttps://real-time-stock-watchlist.onrender.com/stock/${symbol}`
       );
 
     return response.data;
@@ -87,7 +87,7 @@ useEffect(() => {
 
         const response =
           await axios.get(
-            `http://localhost:5000/stocks?tickers=${symbols}`
+            `https://real-time-stock-watchlist.onrender.com/stocks?tickers=${symbols}`
           );
 
         const updatedStocks =
