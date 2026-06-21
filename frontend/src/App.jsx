@@ -62,91 +62,91 @@ function App() {
   ) => {
     const response =
       await axios.get(
-        `hhttps://real-time-stock-watchlist.onrender.com/stock/${symbol}`
+        `https://real-time-stock-watchlist.onrender.com/stock/${symbol}`
       );
 
     return response.data;
   };
 
-useEffect(() => {
-  const refreshPrices =
-    async () => {
-      if (
-        watchlist.length === 0
-      )
-        return;
+  useEffect(() => {
+    const refreshPrices =
+      async () => {
+        if (
+          watchlist.length === 0
+        )
+          return;
 
-      try {
-        const symbols =
-          watchlist
-            .map(
-              (stock) =>
-                stock.symbol
-            )
-            .join(",");
+        try {
+          const symbols =
+            watchlist
+              .map(
+                (stock) =>
+                  stock.symbol
+              )
+              .join(",");
 
-        const response =
-          await axios.get(
-            `https://real-time-stock-watchlist.onrender.com/stocks?tickers=${symbols}`
+          const response =
+            await axios.get(
+              `https://real-time-stock-watchlist.onrender.com/stocks?tickers=${symbols}`
+            );
+
+          const updatedStocks =
+            response.data;
+
+          setWatchlist(
+            (prev) =>
+              prev.map(
+                (stock) => {
+                  const updated =
+                    updatedStocks.find(
+                      (s) =>
+                        s.symbol ===
+                        stock.symbol
+                    );
+
+                  return updated &&
+                    updated.price !==
+                      null
+                    ? {
+                        ...stock,
+                        previousPrice:
+                          stock.price,
+                        price:
+                          updated.price,
+                      }
+                    : stock;
+                }
+              )
           );
 
-        const updatedStocks =
-          response.data;
+          setConnected(true);
 
-        setWatchlist(
-          (prev) =>
-            prev.map(
-              (stock) => {
-                const updated =
-                  updatedStocks.find(
-                    (s) =>
-                      s.symbol ===
-                      stock.symbol
-                  );
+          setLastUpdated(
+            new Date().toLocaleTimeString()
+          );
+        } catch (error) {
+          console.error(
+            "Refresh failed:",
+            error
+          );
 
-                return updated &&
-                  updated.price !==
-                    null
-                  ? {
-                      ...stock,
-                      previousPrice:
-                        stock.price,
-                      price:
-                        updated.price,
-                    }
-                  : stock;
-              }
-            )
-        );
+          setConnected(false);
+        }
+      };
 
-        setConnected(true);
+    refreshPrices();
 
-        setLastUpdated(
-          new Date().toLocaleTimeString()
-        );
-      } catch (error) {
-        console.error(
-          "Refresh failed:",
-          error
-        );
+    const interval =
+      setInterval(
+        refreshPrices,
+        120000
+      );
 
-        setConnected(false);
-      }
-    };
-
-  refreshPrices();
-
-  const interval =
-    setInterval(
-      refreshPrices,
-      60000
-    );
-
-  return () =>
-    clearInterval(
-      interval
-    );
-}, [watchlist.length]);
+    return () =>
+      clearInterval(
+        interval
+      );
+  }, [watchlist.length]);
 
   const addStock =
     async () => {
@@ -157,15 +157,18 @@ useEffect(() => {
 
       const symbol =
         ticker.toUpperCase();
-        if (watchlist.length >= 5) {
-  alert(
-    "Maximum 5 stocks allowed on free plan"
-  );
 
-  setLoading(false);
+      if (
+        watchlist.length >= 5
+      ) {
+        alert(
+          "Maximum 5 stocks allowed on free plan"
+        );
 
-  return;
-}
+        setLoading(false);
+
+        return;
+      }
 
       const exists =
         watchlist.some(
@@ -190,21 +193,34 @@ useEffect(() => {
             symbol
           );
 
+        if (
+          !data.results ||
+          data.results.length === 0
+        ) {
+          alert(
+            "No market data available for this stock"
+          );
+
+          setLoading(false);
+
+          return;
+        }
+
         setWatchlist(
           (prev) => [
             ...prev,
             {
               symbol,
               price:
-                data
-                  ?.results?.[0]
-                  ?.c || 0,
+                data.results[0].c,
             },
           ]
         );
 
         setTicker("");
-      } catch {
+      } catch (error) {
+        console.error(error);
+
         alert(
           "Stock not found"
         );
@@ -237,7 +253,6 @@ useEffect(() => {
       <div className="max-w-3xl mx-auto">
 
         <div className="flex justify-end mb-4">
-
           <button
             onClick={() =>
               setDarkMode(
@@ -250,7 +265,6 @@ useEffect(() => {
               ? "☀ Light Mode"
               : "🌙 Dark Mode"}
           </button>
-
         </div>
 
         <h1
@@ -271,12 +285,10 @@ useEffect(() => {
           }`}
         >
           📊 Watching{" "}
-          {watchlist.length}
-          {" "}Stocks
+          {watchlist.length} Stocks
         </p>
 
         <div className="flex justify-center mb-4">
-
           <div
             className={`px-4 py-2 rounded-full text-white ${
               connected
@@ -288,7 +300,6 @@ useEffect(() => {
               ? "🟢 Market Data Active"
               : "🔴 API Disconnected"}
           </div>
-
         </div>
 
         <p
@@ -298,8 +309,7 @@ useEffect(() => {
               : "text-gray-500"
           }`}
         >
-          Last Updated:
-          {" "}
+          Last Updated:{" "}
           {lastUpdated ||
             "Waiting..."}
         </p>
@@ -323,6 +333,9 @@ useEffect(() => {
           }
           removeStock={
             removeStock
+          }
+          darkMode={
+            darkMode
           }
         />
 
